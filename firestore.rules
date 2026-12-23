@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.targetExam is string && data.targetExam.size() >= 2 && data.targetExam.size() <= 40 &&
+             data.dailyHours is int && data.dailyHours >= 1 && data.dailyHours <= 14 &&
+             data.examDateLabel is string && data.examDateLabel.size() >= 1 && data.examDateLabel.size() <= 60 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             (!('city' in data) || data.city == null || (data.city is string && data.city.size() <= 80)) &&
+             (!('education' in data) || data.education == null || (data.education is string && data.education.size() <= 80)) &&
+             (!('medium' in data) || data.medium == null || data.medium in ['English', 'Hindi', 'Bilingual']) &&
+             (!('bio' in data) || data.bio == null || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('negativeMarkingEnabled' in data) || data.negativeMarkingEnabled is bool) &&
+             (!('reminderSlot' in data) || data.reminderSlot == null || data.reminderSlot in ['Morning', 'Afternoon', 'Evening', 'Night', 'Off']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 128 &&
+             data.exam is string && data.exam.size() >= 2 && data.exam.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100 &&
+             data.year is int && data.year >= 1990 && data.year <= 2035 &&
+             data.selectedIndex is int && data.selectedIndex >= 0 && data.selectedIndex <= 3 &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             data.correct is bool &&
+             data.timeSpentSec is int && data.timeSpentSec >= 0 && data.timeSpentSec <= 3600 &&
+             data.source in ['PYQ', 'AI_NEWS', 'SAVED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSavedQuestion(data) {
+      return data.questionText is string && data.questionText.size() >= 5 && data.questionText.size() <= 2000 &&
+             data.options is list && data.options.size() == 4 && data.options[0] is string &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 6000 &&
+             data.exam is string && data.exam.size() >= 2 && data.exam.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100 &&
+             data.year is int && data.year >= 1990 && data.year <= 2035 &&
+             (!('sourceTitle' in data) || data.sourceTitle == null || (data.sourceTitle is string && data.sourceTitle.size() <= 300)) &&
+             (!('sourceUrl' in data) || data.sourceUrl == null || (data.sourceUrl is string && data.sourceUrl.size() <= 600)) &&
+             data.origin in ['PYQ', 'AI_NEWS', 'UPDATED_PYQ'] &&
+             data.mastered is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudyPlanTask(data) {
+      return data.dayLabel is string && data.dayLabel.size() >= 1 && data.dayLabel.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60 &&
+             data.exam is string && data.exam.size() >= 2 && data.exam.size() <= 40 &&
+             data.focusType in ['REVISION', 'PYQ_DRILL', 'CURRENT_AFFAIRS', 'MOCK_TEST', 'WEAK_AREA'] &&
+             data.durationMin is int && data.durationMin >= 5 && data.durationMin <= 480 &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 400 &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCourseProgress(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.enrolled is bool &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 100 &&
+             (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+             data.lastLessonId is string && data.lastLessonId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudyNote(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 6000 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60 &&
+             data.exam is string && data.exam.size() >= 2 && data.exam.size() <= 40 &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSyllabusProgress(data) {
+      return data.exam is string && data.exam.size() >= 2 && data.exam.size() <= 40 &&
+             data.completedTopics is list && data.completedTopics.size() <= 200 &&
+             (data.completedTopics.size() == 0 || data.completedTopics[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyHabitRecord(data) {
+      return data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+             data.completedIds is list && data.completedIds.size() <= 30 &&
+             (data.completedIds.size() == 0 || data.completedIds[0] is string) &&
+             data.focusMinutes is int && data.focusMinutes >= 0 && data.focusMinutes <= 1440 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExamApplication(data) {
+      return data.examName is string && data.examName.size() >= 2 && data.examName.size() <= 160 &&
+             data.status in ['WATCHLIST', 'APPLIED', 'ADMIT_CARD', 'COMPLETED'] &&
+             data.note is string && data.note.size() <= 400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['displayName', 'targetExam', 'dailyHours', 'examDateLabel', 'streakDays', 'totalXp', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['displayName', 'targetExam', 'dailyHours', 'examDateLabel', 'streakDays', 'totalXp', 'city', 'education', 'medium', 'bio', 'negativeMarkingEnabled', 'reminderSlot', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetExam', 'dailyHours', 'examDateLabel', 'streakDays', 'totalXp', 'city', 'education', 'medium', 'bio', 'negativeMarkingEnabled', 'reminderSlot', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /attempts/{attemptId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(attemptId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['questionId', 'exam', 'subject', 'topic', 'year', 'selectedIndex', 'correctIndex', 'correct', 'timeSpentSec', 'source', 'createdAt']) &&
+                         incoming().keys().hasOnly(['questionId', 'exam', 'subject', 'topic', 'year', 'selectedIndex', 'correctIndex', 'correct', 'timeSpentSec', 'source', 'createdAt']) &&
+                         isValidQuizAttempt(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /saved_questions/{questionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(questionId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         incoming().keys().hasAll(['questionText', 'options', 'correctIndex', 'explanation', 'exam', 'subject', 'topic', 'year', 'origin', 'mastered', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['questionText', 'options', 'correctIndex', 'explanation', 'exam', 'subject', 'topic', 'year', 'sourceTitle', 'sourceUrl', 'origin', 'mastered', 'createdAt', 'updatedAt']) &&
+                         isValidSavedQuestion(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(questionId) &&
+                         isValidSavedQuestion(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['mastered', 'explanation', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      match /study_plans/{planId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(planId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll(['dayLabel', 'title', 'subject', 'exam', 'focusType', 'durationMin', 'priority', 'reason', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dayLabel', 'title', 'subject', 'exam', 'focusType', 'durationMin', 'priority', 'reason', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidStudyPlanTask(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidStudyPlanTask(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      match /course_progress/{courseId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(courseId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         incoming().keys().hasAll(['title', 'enrolled', 'completedLessonIds', 'lastLessonId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'enrolled', 'completedLessonIds', 'lastLessonId', 'createdAt', 'updatedAt']) &&
+                         isValidCourseProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         isValidCourseProgress(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enrolled', 'completedLessonIds', 'lastLessonId', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      match /notes/{noteId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(noteId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['title', 'content', 'subject', 'exam', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'content', 'subject', 'exam', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidStudyNote(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidStudyNote(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'subject', 'exam', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /syllabus_progress/{examKey} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(examKey);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(examKey) &&
+                         incoming().keys().hasAll(['exam', 'completedTopics', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['exam', 'completedTopics', 'createdAt', 'updatedAt']) &&
+                         isValidSyllabusProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(examKey) &&
+                         isValidSyllabusProgress(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completedTopics', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(examKey);
+      }
+
+      match /daily_habits/{dateKey} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(dateKey);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         incoming().keys().hasAll(['dateKey', 'completedIds', 'focusMinutes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dateKey', 'completedIds', 'focusMinutes', 'createdAt', 'updatedAt']) &&
+                         isValidDailyHabitRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidDailyHabitRecord(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completedIds', 'focusMinutes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      match /exam_applications/{examId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(examId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         incoming().keys().hasAll(['examName', 'status', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['examName', 'status', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidExamApplication(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         isValidExamApplication(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+    }
+  }
+}

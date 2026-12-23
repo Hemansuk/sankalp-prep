@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Sankalp Prep</string>
+    <string name="tagline">30-Year PYQs • Live News AI • Study Coach</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_bank">Bank</string>
+    <string name="nav_news">Live AI</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_plan">Plan</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

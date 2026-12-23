@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Aspirant account details, exam preferences, study streak, and learning settings.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "description": "Aspirant display name" },
+        "targetExam": { "type": "string", "description": "Primary target exam such as UPSC CSE, SSC CGL, RRB NTPC" },
+        "dailyHours": { "type": "integer", "description": "Daily target study hours (1 to 14)" },
+        "examDateLabel": { "type": "string", "description": "Target exam cycle label" },
+        "streakDays": { "type": "integer", "description": "Consecutive study days" },
+        "totalXp": { "type": "integer", "description": "Accumulated mastery points" },
+        "city": { "type": "string", "description": "Optional aspirant city or state" },
+        "education": { "type": "string", "description": "Optional educational background" },
+        "medium": { "type": "string", "enum": ["English", "Hindi", "Bilingual"], "description": "Preferred exam language medium" },
+        "bio": { "type": "string", "description": "Optional short study motto or bio" },
+        "negativeMarkingEnabled": { "type": "boolean", "description": "Enable authentic negative marking in timed mocks" },
+        "reminderSlot": { "type": "string", "enum": ["Morning", "Afternoon", "Evening", "Night", "Off"], "description": "Preferred daily study reminder slot" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["displayName", "targetExam", "dailyHours", "examDateLabel", "streakDays", "totalXp", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Single answered question record used for analytics and AI study planning.",
+      "type": "object",
+      "properties": {
+        "questionId": { "type": "string", "description": "Identifier of the attempted question" },
+        "exam": { "type": "string", "description": "Exam category" },
+        "subject": { "type": "string", "description": "Academic subject" },
+        "topic": { "type": "string", "description": "Specific syllabus topic" },
+        "year": { "type": "integer", "description": "Exam year (1995-2026)" },
+        "selectedIndex": { "type": "integer", "description": "Selected option index (0-3)" },
+        "correctIndex": { "type": "integer", "description": "Correct option index (0-3)" },
+        "correct": { "type": "boolean", "description": "Whether the selected option matched the correct index" },
+        "timeSpentSec": { "type": "integer", "description": "Seconds spent answering" },
+        "source": { "type": "string", "enum": ["PYQ", "AI_NEWS", "SAVED"], "description": "Question origin" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["questionId", "exam", "subject", "topic", "year", "selectedIndex", "correctIndex", "correct", "timeSpentSec", "source", "createdAt"]
+    },
+    "SavedQuestion": {
+      "title": "SavedQuestion",
+      "description": "Bookmarked PYQ or AI-generated news-updated question in the user's answer bank.",
+      "type": "object",
+      "properties": {
+        "questionText": { "type": "string", "description": "Question prompt text" },
+        "options": { "type": "array", "description": "Four MCQ options" },
+        "correctIndex": { "type": "integer", "description": "Correct option index (0-3)" },
+        "explanation": { "type": "string", "description": "Detailed answer bank explanation" },
+        "exam": { "type": "string", "description": "Target exam category" },
+        "subject": { "type": "string", "description": "Academic subject" },
+        "topic": { "type": "string", "description": "Topic tag" },
+        "year": { "type": "integer", "description": "Exam or news year" },
+        "sourceTitle": { "type": "string", "description": "Optional news headline or PYQ citation" },
+        "sourceUrl": { "type": "string", "description": "Optional URL of source article" },
+        "origin": { "type": "string", "enum": ["PYQ", "AI_NEWS", "UPDATED_PYQ"], "description": "Origin type" },
+        "mastered": { "type": "boolean", "description": "Whether the aspirant mastered this card" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["questionText", "options", "correctIndex", "explanation", "exam", "subject", "topic", "year", "origin", "mastered", "createdAt", "updatedAt"]
+    },
+    "StudyPlanTask": {
+      "title": "StudyPlanTask",
+      "description": "AI-generated personalized daily study task aligned with user analytics.",
+      "type": "object",
+      "properties": {
+        "dayLabel": { "type": "string", "description": "Day label such as Day 1, Day 2" },
+        "title": { "type": "string", "description": "Short actionable task title" },
+        "subject": { "type": "string", "description": "Subject focus" },
+        "exam": { "type": "string", "description": "Exam focus" },
+        "focusType": { "type": "string", "enum": ["REVISION", "PYQ_DRILL", "CURRENT_AFFAIRS", "MOCK_TEST", "WEAK_AREA"], "description": "Category of task" },
+        "durationMin": { "type": "integer", "description": "Planned duration in minutes" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Priority level" },
+        "reason": { "type": "string", "description": "Why AI recommended this task" },
+        "completed": { "type": "boolean", "description": "Whether task is completed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["dayLabel", "title", "subject", "exam", "focusType", "durationMin", "priority", "reason", "completed", "createdAt", "updatedAt"]
+    },
+    "CourseProgress": {
+      "title": "CourseProgress",
+      "description": "Udemy-style enrollment and completed lesson tracking per course.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Course title" },
+        "enrolled": { "type": "boolean", "description": "Whether the user enrolled in the course" },
+        "completedLessonIds": { "type": "array", "description": "List of completed lesson identifiers (up to 100)" },
+        "lastLessonId": { "type": "string", "description": "Most recently viewed lesson ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "enrolled", "completedLessonIds", "lastLessonId", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal revision note authored by the aspirant.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Note title" },
+        "content": { "type": "string", "description": "Revision note body" },
+        "subject": { "type": "string", "description": "Subject tag" },
+        "exam": { "type": "string", "description": "Exam tag" },
+        "pinned": { "type": "boolean", "description": "Whether note is pinned to top" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "content", "subject", "exam", "pinned", "createdAt", "updatedAt"]
+    },
+    "SyllabusProgress": {
+      "title": "SyllabusProgress",
+      "description": "Topic-by-topic exam syllabus completion tracker.",
+      "type": "object",
+      "properties": {
+        "exam": { "type": "string", "description": "Exam identifier label" },
+        "completedTopics": { "type": "array", "description": "Completed topic identifiers" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["exam", "completedTopics", "createdAt", "updatedAt"]
+    },
+    "DailyHabitRecord": {
+      "title": "DailyHabitRecord",
+      "description": "Daily study checklist and Pomodoro focus minutes for a given date.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD key" },
+        "completedIds": { "type": "array", "description": "Completed daily habit IDs" },
+        "focusMinutes": { "type": "integer", "description": "Total Pomodoro focus minutes logged" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["dateKey", "completedIds", "focusMinutes", "createdAt", "updatedAt"]
+    },
+    "ExamApplicationTracker": {
+      "title": "ExamApplicationTracker",
+      "description": "Tracks user's bookmarked official exams, application status, and personal notes.",
+      "type": "object",
+      "properties": {
+        "examName": { "type": "string", "description": "Official exam name" },
+        "status": { "type": "string", "enum": ["WATCHLIST", "APPLIED", "ADMIT_CARD", "COMPLETED"], "description": "Application progress status" },
+        "note": { "type": "string", "description": "Optional registration or reminder note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["examName", "status", "note", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Per-user account profile, exam preferences, and learning settings."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "QuizAttempt" },
+      "description": "Per-user quiz attempt history powering analytics."
+    },
+    "/users/{userId}/saved_questions/{questionId}": {
+      "schema": { "$ref": "SavedQuestion" },
+      "description": "Per-user saved PYQs and AI-generated current affairs questions."
+    },
+    "/users/{userId}/study_plans/{planId}": {
+      "schema": { "$ref": "StudyPlanTask" },
+      "description": "Per-user AI-generated personalized 7-day study tasks."
+    },
+    "/users/{userId}/course_progress/{courseId}": {
+      "schema": { "$ref": "CourseProgress" },
+      "description": "Per-user Udemy-style course enrollment and lesson progress."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "StudyNote" },
+      "description": "Per-user revision notes notebook."
+    },
+    "/users/{userId}/syllabus_progress/{examKey}": {
+      "schema": { "$ref": "SyllabusProgress" },
+      "description": "Per-user topic-by-topic exam syllabus checklist."
+    },
+    "/users/{userId}/daily_habits/{dateKey}": {
+      "schema": { "$ref": "DailyHabitRecord" },
+      "description": "Per-user daily study habits and Pomodoro focus minutes."
+    },
+    "/users/{userId}/exam_applications/{examId}": {
+      "schema": { "$ref": "ExamApplicationTracker" },
+      "description": "Per-user tracked official exam notifications and application status."
+    }
+  }
+}
